@@ -26,7 +26,7 @@ local container = Instance.new("Frame")
 container.Name = "HudContainer"
 container.AnchorPoint = Vector2.new(0.5, 0)
 container.Position = UDim2.new(0.5, 0, 0, 16)
-container.Size = UDim2.fromOffset(280, 68)
+container.Size = UDim2.fromOffset(300, 72)
 container.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
 container.BackgroundTransparency = 0.2
 container.BorderSizePixel = 0
@@ -73,7 +73,7 @@ stageLabel.BackgroundTransparency = 1
 stageLabel.Font = Enum.Font.GothamSemibold
 stageLabel.TextSize = 16
 stageLabel.TextColor3 = Color3.fromRGB(235, 240, 255)
-stageLabel.Text = string.format("Stage: 0 / %d", Config.TOTAL_STAGES)
+stageLabel.Text = "Stage: 1"
 stageLabel.Parent = container
 
 task.spawn(function()
@@ -91,9 +91,10 @@ end)
 task.spawn(function()
 	local leaderstats = localPlayer:WaitForChild("leaderstats")
 	local stageValue = leaderstats:WaitForChild("Stage")
+
 	if stageValue:IsA("IntValue") then
 		local function updateStage(newStage: number)
-			stageLabel.Text = string.format("Stage: %d / %d", newStage, Config.TOTAL_STAGES)
+			stageLabel.Text = string.format("Stage: %d", newStage)
 		end
 
 		updateStage(stageValue.Value)

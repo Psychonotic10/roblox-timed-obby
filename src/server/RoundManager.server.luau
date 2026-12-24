@@ -84,6 +84,10 @@ local function runRoundLoop()
 		resetHazard()
 		timeRemainingValue.Value = Config.ROUND_TIME
 
+		if Config.ROUND_GRACE_PERIOD > 0 then
+			task.wait(Config.ROUND_GRACE_PERIOD)
+		end
+
 		for remaining = Config.ROUND_TIME, 1, -1 do
 			timeRemainingValue.Value = remaining
 			task.wait(1)

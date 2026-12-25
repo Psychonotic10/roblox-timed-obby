@@ -26,7 +26,7 @@ local container = Instance.new("Frame")
 container.Name = "HudContainer"
 container.AnchorPoint = Vector2.new(0.5, 0)
 container.Position = UDim2.new(0.5, 0, 0, 16)
-container.Size = UDim2.fromOffset(300, 72)
+container.Size = UDim2.fromOffset(220, 42)
 container.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
 container.BackgroundTransparency = 0.2
 container.BorderSizePixel = 0
@@ -64,6 +64,7 @@ timerLabel.Font = Enum.Font.GothamBold
 timerLabel.TextSize = 20
 timerLabel.TextColor3 = Color3.fromRGB(255, 215, 90)
 timerLabel.Text = "Tiempo: " .. formatTime(Config.ROUND_TIME)
+timerLabel.Visible = false
 timerLabel.Parent = container
 
 local stageLabel = Instance.new("TextLabel")
@@ -75,6 +76,19 @@ stageLabel.TextSize = 16
 stageLabel.TextColor3 = Color3.fromRGB(235, 240, 255)
 stageLabel.Text = "Stage: 1"
 stageLabel.Parent = container
+
+task.spawn(function()
+	local roundActive = ReplicatedStorage:WaitForChild("RoundActive")
+	if roundActive:IsA("BoolValue") then
+		local function updateTimerVisibility(isActive: boolean)
+			timerLabel.Visible = isActive
+			container.Size = if isActive then UDim2.fromOffset(300, 72) else UDim2.fromOffset(220, 42)
+		end
+
+		updateTimerVisibility(roundActive.Value)
+		roundActive.Changed:Connect(updateTimerVisibility)
+	end
+end)
 
 task.spawn(function()
 	local timeRemaining = ReplicatedStorage:WaitForChild("TimeRemaining")

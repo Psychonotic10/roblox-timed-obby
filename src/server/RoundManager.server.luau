@@ -9,6 +9,7 @@ local Config = require(Shared:WaitForChild("Config") :: ModuleScript)
 local CURRENT_MAP_NAME = "CurrentMap"
 local CHECKPOINTS_FOLDER_NAME = "Checkpoints"
 local HAZARD_NAME = "RisingHazard"
+local STATIC_HAZARD_ATTRIBUTE = "StaticHazard"
 
 local function getOrCreateTimeRemaining(): IntValue
 	local existing = ReplicatedStorage:FindFirstChild("TimeRemaining")
@@ -23,11 +24,24 @@ local function getOrCreateTimeRemaining(): IntValue
 	return created
 end
 
+local function getOrCreateRoundActive(): BoolValue
+	local existing = ReplicatedStorage:FindFirstChild("RoundActive")
+	if existing and existing:IsA("BoolValue") then
+		return existing
+	end
+
+	local created = Instance.new("BoolValue")
+	created.Name = "RoundActive"
+	created.Value = false
+	created.Parent = ReplicatedStorage
+	return created
+end
+
 local timeRemainingValue: IntValue = getOrCreateTimeRemaining()
+local roundActiveValue: BoolValue = getOrCreateRoundActive()
 
 local connectedHazards: { [BasePart]: boolean } = {}
 local warnedMissingMap = false
-local warnedMissingHazard = false
 
 local function getCurrentMap(): Instance?
 	local mapInstance = Workspace:FindFirstChild(CURRENT_MAP_NAME)
@@ -44,6 +58,10 @@ local function getCurrentMap(): Instance?
 	return nil
 end
 
+local function isStaticHazard(hazard: BasePart): boolean
+	return hazard:GetAttribute(STATIC_HAZARD_ATTRIBUTE) == true
+end
+
 local function getHazardPart(mapInstance: Instance?): BasePart?
 	local targetMap = mapInstance or getCurrentMap()
 	if not targetMap then
@@ -52,18 +70,19 @@ local function getHazardPart(mapInstance: Instance?): BasePart?
 
 	local found = targetMap:FindFirstChild(HAZARD_NAME)
 	if found and found:IsA("BasePart") then
-		warnedMissingHazard = false
+		found.CanTouch = true
 
 		if not connectedHazards[found] then
 			connectedHazards[found] = true
 			found.Touched:Connect(function(hit: BasePart)
-				local character = hit.Parent
+				local character = hit:FindFirstAncestorOfClass("Model")
 				if not character then
 					return
 				end
 
 				local humanoid = character:FindFirstChildOfClass("Humanoid")
 				if humanoid and humanoid.Health > 0 then
+					print("Muerto por:", found:GetFullName(), "en Y:", found.Position.Y)
 					humanoid.Health = 0
 				end
 			end)
@@ -75,17 +94,12 @@ local function getHazardPart(mapInstance: Instance?): BasePart?
 		return found
 	end
 
-	if not warnedMissingHazard then
-		warnedMissingHazard = true
-		warn(string.format("[RoundManager] No se encontró una BasePart llamada '%s' dentro de Workspace.%s.", HAZARD_NAME, CURRENT_MAP_NAME))
-	end
-
 	return nil
 end
 
 local function setHazardHeight(mapInstance: Instance?, targetY: number)
 	local hazard = getHazardPart(mapInstance)
-	if not hazard then
+	if not hazard or isStaticHazard(hazard) then
 		return
 	end
 
@@ -140,25 +154,30 @@ end
 local function runRoundLoop()
 	while true do
 		local activeMap = getCurrentMap()
-		if not activeMap then
+		local hazard = if activeMap then getHazardPart(activeMap) else nil
+
+		if not activeMap or not hazard or isStaticHazard(hazard) then
+			roundActiveValue.Value = false
 			timeRemainingValue.Value = Config.ROUND_TIME
 			task.wait(0.5)
 			continue
 		end
 
+		roundActiveValue.Value = true
 		resetHazard(activeMap)
 
 		local summitY = getSummitY(activeMap)
 		local lavaSpeed = calculateLavaSpeed(summitY)
 		timeRemainingValue.Value = Config.ROUND_TIME
 
-		local mapChanged = false
+		local roundInterrupted = false
 
 		for elapsed = 1, Config.ROUND_TIME do
 			task.wait(1)
 
-			if getCurrentMap() ~= activeMap then
-				mapChanged = true
+			local currentHazard = getHazardPart(activeMap)
+			if getCurrentMap() ~= activeMap or currentHazard == nil or isStaticHazard(currentHazard) then
+				roundInterrupted = true
 				break
 			end
 
@@ -185,12 +204,18 @@ local function runRoundLoop()
 			end
 		end
 
-		if not mapChanged then
+		if not roundInterrupted then
 			timeRemainingValue.Value = 0
 			task.wait(1)
 			resetHazard(activeMap)
 		end
 	end
 end
+
+Workspace.ChildAdded:Connect(function(child: Instance)
+	if child.Name == CURRENT_MAP_NAME then
+		getHazardPart(child)
+	end
+end)
 
 task.spawn(runRoundLoop)

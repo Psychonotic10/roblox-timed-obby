@@ -2,10 +2,14 @@
 
 local DataStoreService = game:GetService("DataStoreService")
 local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
 local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
-local DATASTORE_NAME = "SubeOCae_Progress_v1"
+-- Bandera temporal para pruebas en Studio: fuerza iniciar siempre en Stage 1.
+local DEBUG_RESET_PROGRESS = false
+
+local DATASTORE_NAME = "SubeOCae_Progress_v3"
 local MAPS_FOLDER_NAME = "Maps"
 local CURRENT_MAP_NAME = "CurrentMap"
 local SAVE_COOLDOWN_SECONDS = 6
@@ -33,6 +37,7 @@ end
 local canSavePlayer: { [number]: boolean } = {}
 local lastSaveTimestamp: { [number]: number } = {}
 local pendingSaveTasks: { [number]: thread } = {}
+local pendingSavePriority: { [number]: boolean } = {}
 
 local function getDataKey(userId: number): string
 	return "Player_" .. tostring(userId)
@@ -122,6 +127,15 @@ local function loadPlayerData(player: Player): (ProgressData, boolean)
 		Checkpoint = 1,
 		Wins = 0,
 	}
+
+	if DEBUG_RESET_PROGRESS and RunService:IsStudio() then
+		print(string.format(
+			"[DataManager] DEBUG_RESET_PROGRESS activo: iniciando %s (%d) desde Stage=1, Checkpoint=1, Wins=0",
+			player.Name,
+			player.UserId
+		))
+		return defaultData, true
+	end
 
 	if not progressStore then
 		return defaultData, false
@@ -218,8 +232,6 @@ local function savePlayerDataNow(player: Player, reason: string)
 		))
 	end
 end
-
-local pendingSavePriority: { [number]: boolean } = {}
 
 local function scheduleSave(player: Player, reason: string, isPriority: boolean)
 	local userId = player.UserId

@@ -48,9 +48,31 @@ end
 local function getPlayerCheckpoint(player: Player): number
 	local rawCheckpoint = player:GetAttribute("Checkpoint")
 	if type(rawCheckpoint) == "number" then
-		return math.max(1, math.floor(rawCheckpoint))
+		return math.max(0, math.floor(rawCheckpoint))
 	end
-	return 1
+	return 0
+end
+
+local function findSpawnPart(): BasePart?
+	if activeMap then
+		local mapSpawn = activeMap:FindFirstChild("SpawnLocation", true)
+		if mapSpawn and mapSpawn:IsA("BasePart") then
+			return mapSpawn
+		end
+
+		for _, descendant in ipairs(activeMap:GetDescendants()) do
+			if descendant:IsA("SpawnLocation") then
+				return descendant
+			end
+		end
+	end
+
+	local worldSpawn = Workspace:FindFirstChildOfClass("SpawnLocation")
+	if worldSpawn then
+		return worldSpawn
+	end
+
+	return nil
 end
 
 local function teleportPlayerToCheckpoint(player: Player, character: Model)
@@ -71,8 +93,17 @@ local function teleportPlayerToCheckpoint(player: Player, character: Model)
 	end
 
 	local currentCheckpoint = getPlayerCheckpoint(player)
-	local targetCheckpoint = checkpointsByNumber[currentCheckpoint] or checkpointsByNumber[1]
-	if not targetCheckpoint then
+	local targetPart: BasePart? = nil
+
+	if currentCheckpoint > 0 then
+		targetPart = checkpointsByNumber[currentCheckpoint]
+	end
+
+	if not targetPart then
+		targetPart = findSpawnPart()
+	end
+
+	if not targetPart then
 		return
 	end
 
@@ -82,8 +113,8 @@ local function teleportPlayerToCheckpoint(player: Player, character: Model)
 	end
 
 	task.defer(function()
-		if character.Parent and targetCheckpoint.Parent then
-			local targetCFrame = targetCheckpoint.CFrame + Vector3.new(0, (targetCheckpoint.Size.Y / 2) + SPAWN_Y_OFFSET, 0)
+		if character.Parent and targetPart and targetPart.Parent then
+			local targetCFrame = targetPart.CFrame + Vector3.new(0, (targetPart.Size.Y / 2) + SPAWN_Y_OFFSET, 0)
 			character:PivotTo(targetCFrame)
 		end
 	end)
@@ -105,7 +136,7 @@ local function handleLastCheckpointReached(player: Player, stageValue: IntValue,
 	local nextStage = stageValue.Value + 1
 	if hasNextStageMap(nextStage) then
 		print(string.format("[Checkpoints] %s completó Stage%d (+1 Win). Avanzando a Stage%d.", player.Name, stageValue.Value, nextStage))
-		player:SetAttribute("Checkpoint", 1)
+		player:SetAttribute("Checkpoint", 0)
 		stageValue.Value = nextStage
 	else
 		print(string.format("[Checkpoints] %s completó el último stage disponible (Stage%d, +1 Win). Se mantiene en la meta.", player.Name, stageValue.Value))

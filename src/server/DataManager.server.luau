@@ -9,7 +9,7 @@ local Workspace = game:GetService("Workspace")
 -- Bandera temporal para pruebas en Studio: fuerza iniciar siempre en Stage 1.
 local DEBUG_RESET_PROGRESS = false
 
-local DATASTORE_NAME = "SubeOCae_Progress_v3"
+local DATASTORE_NAME = "SubeOCae_Progress_v6"
 local MAPS_FOLDER_NAME = "Maps"
 local CURRENT_MAP_NAME = "CurrentMap"
 local SAVE_COOLDOWN_SECONDS = 6
@@ -76,9 +76,9 @@ end
 local function getPlayerCheckpoint(player: Player): number
 	local rawCheckpoint = player:GetAttribute("Checkpoint")
 	if type(rawCheckpoint) == "number" then
-		return math.max(1, math.floor(rawCheckpoint))
+		return math.max(0, math.floor(rawCheckpoint))
 	end
-	return 1
+	return 0
 end
 
 local function loadStageMap(stageNumber: number): boolean
@@ -124,13 +124,13 @@ end
 local function loadPlayerData(player: Player): (ProgressData, boolean)
 	local defaultData: ProgressData = {
 		CurrentStage = 1,
-		Checkpoint = 1,
+		Checkpoint = 0,
 		Wins = 0,
 	}
 
 	if DEBUG_RESET_PROGRESS and RunService:IsStudio() then
 		print(string.format(
-			"[DataManager] DEBUG_RESET_PROGRESS activo: iniciando %s (%d) desde Stage=1, Checkpoint=1, Wins=0",
+			"[DataManager] DEBUG_RESET_PROGRESS activo: iniciando %s (%d) desde Stage=1, Checkpoint=0, Wins=0",
 			player.Name,
 			player.UserId
 		))
@@ -155,7 +155,7 @@ local function loadPlayerData(player: Player): (ProgressData, boolean)
 	if type(rawData) == "table" then
 		loaded = {
 			CurrentStage = if type(rawData.CurrentStage) == "number" then math.max(1, math.floor(rawData.CurrentStage)) else 1,
-			Checkpoint = if type(rawData.Checkpoint) == "number" then math.max(1, math.floor(rawData.Checkpoint)) else 1,
+			Checkpoint = if type(rawData.Checkpoint) == "number" then math.max(0, math.floor(rawData.Checkpoint)) else 0,
 			Wins = if type(rawData.Wins) == "number" then math.max(0, math.floor(rawData.Wins)) else 0,
 		}
 	end
@@ -265,7 +265,7 @@ end
 
 local function syncPlayerAttributes(player: Player, stageValue: IntValue, checkpoint: number, winsValue: IntValue)
 	player:SetAttribute("CurrentStage", stageValue.Value)
-	player:SetAttribute("Checkpoint", math.max(1, math.floor(checkpoint)))
+	player:SetAttribute("Checkpoint", math.max(0, math.floor(checkpoint)))
 	player:SetAttribute("Wins", winsValue.Value)
 end
 

@@ -33,7 +33,7 @@ local function ensureLeaderstats(player: Player)
 	findOrCreateIntValue(leaderstats, "Wins", 0)
 
 	if player:GetAttribute("Checkpoint") == nil then
-		player:SetAttribute("Checkpoint", 1)
+		player:SetAttribute("Checkpoint", 0)
 	end
 end
 
